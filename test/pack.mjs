@@ -21,8 +21,9 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, dirname } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const PY = process.env.DOCX2MD_TEST_PYTHON || 'python3'
@@ -133,15 +134,34 @@ try {
     const tgz = r.out.trim().split('\n').pop().trim()
     const tar = join(work, tgz)
     assert(existsSync(tar), `tarball 不存在: ${tar}`)
-    const x = await run('tar', ['xzf', tar, '-C', pkgDir])
-    assert(x.code === 0, `解包失败: ${x.err.slice(0, 300)}`)
+    // 不用系统 tar：Windows Git Bash 的 GNU tar 把 `C:\...tgz` 当 `host:path`，
+    // 本机 bsdtar 又不认 --force-local。Node 内置 zlib 解 gzip + 手写 tar
+    // header 解析，跨平台零依赖，且能挡住 `../` 路径穿越。
+    const buf = gunzipSync(await readFile(tar))
+    let off = 0
+    while (off + 512 <= buf.length) {
+      const header = buf.subarray(off, off + 512)
+      if (header.every((b) => b === 0)) break
+      const name = header.subarray(0, 100).toString('utf8').split('\0')[0]
+      const size = parseInt(header.subarray(124, 136).toString('latin1').replace(/\0.*$/, '').trim(), 8)
+      const type = String.fromCharCode(header[156])
+      off += 512
+      if (!Number.isFinite(size) || size < 0) throw new Error('tar 头大小非法: ' + name)
+      const dest = join(pkgDir, name)
+      assert(dest.startsWith(pkgDir), `tar 路径穿越: ${name}`)
+      if (type === '0' || type === '\0' || type === '7') {
+        await mkdir(dirname(dest), { recursive: true })
+        await writeFile(dest, buf.subarray(off, off + size))
+      }
+      off += Math.ceil(size / 512) * 512
+    }
     unpacked = join(pkgDir, 'package')
   })
 
   await rec('解包后的 lib/index.js 能注册工具与技能', async () => {
     const probe = join(pkgDir, 'probe.mjs')
     await writeFile(probe, `
-const mod = await import(${JSON.stringify('file://' + join(unpacked, 'lib/index.js'))})
+const mod = await import(${JSON.stringify(pathToFileURL(join(unpacked, 'lib/index.js')).href)})
 const tools = new Map()
 let prov = null
 mod.apply({

@@ -32,6 +32,10 @@
   `PYTHONUTF8=1` / `PYTHONIOENCODING=utf-8`，避免裸跑测试脚本打印中文标题时
   默认 cp1252 抛 `UnicodeEncodeError`（插件自身路径已由 `lib/index.js` 的
   `pyEnv()` 钉死 UTF-8，这里只是给 CI 补齐同样环境）。
+- `test/pack.mjs` 的 tarball 解包不再依赖系统 `tar`：GNU tar 把 `C:\...tgz`
+  当 `host:path`、bsdtar 不认 `--force-local`，两者无法兼顾；改用 Node 内置
+  `zlib.gunzipSync` + 手写 tar header 解析，跨平台零依赖并拦截 `../` 路径穿越；
+  探针模块路径改 `pathToFileURL`，避免 Windows 拼出非法 `file://` URL。
 
 ## 0.6.6
 

@@ -52,21 +52,21 @@ DSH 的 profile 用 **pnpm** 管理，`node_modules` 是 pnpm 管的（`nodeLink
 **不要手工往 `node_modules` 里拷目录**——下次 `pnpm install` 会把没有写进
 lockfile 的目录删掉。
 
-本包已发布到 npm（[`dsh-docx2md@0.6.7`](https://www.npmjs.com/package/dsh-docx2md)），
+本包已发布到 npm（[`dsh-docx2md@0.6.8`](https://www.npmjs.com/package/dsh-docx2md)），
 **日常使用直接装正式版本**，不依赖本地源码：
 
 ```bash
 cd ~/.dsh/profiles/desktop
-pnpm add dsh-docx2md@0.6.7          # 正式 npm 包（推荐，会写进 pnpm-lock.yaml）
+pnpm add dsh-docx2md@0.6.8          # 正式 npm 包（推荐，会写进 pnpm-lock.yaml）
 
 # 或 DSH 安装器一条命令（等价于上面的 pnpm add）
-dsh plugin --profile desktop add dsh-docx2md@0.6.7
+dsh plugin --profile desktop add dsh-docx2md@0.6.8
 
 # 或装版本固定的 GitHub Release tarball（与 npm 包字节一致，不需要 npm）
-dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releases/download/v0.6.7/dsh-docx2md-0.6.7.tgz
+dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releases/download/v0.6.8/dsh-docx2md-0.6.8.tgz
 ```
 
-升级时把 `@0.6.7` 换成新版本号即可。
+升级时把 `@0.6.8` 换成新版本号即可。
 
 ### 声明的两处
 
@@ -74,7 +74,7 @@ dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releas
 
 ```jsonc
 {
-  "dependencies": { "dsh-docx2md": "0.6.7" },
+  "dependencies": { "dsh-docx2md": "0.6.8" },
   "dsh": { "profile": { "bundles": [ /* ... */, "dsh-docx2md" ] } }
 }
 ```
@@ -84,7 +84,7 @@ dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releas
 **不要再往 profile 的 `cordis.patch.yml` 里手写 `insert`** —— 那会导致同一插件被
 注册两次。
 
-`dependencies` 里写的是 **npm 版本号**（`pnpm add dsh-docx2md@0.6.7` 会自动写入这一行和 `pnpm-lock.yaml`）；不要再写成 `file:` 路径或 `github:` 地址。
+`dependencies` 里写的是 **npm 版本号**（`pnpm add dsh-docx2md@0.6.8` 会自动写入这一行和 `pnpm-lock.yaml`）；不要再写成 `file:` 路径或 `github:` 地址。
 
 ### 让配置改完立即生效
 
@@ -122,7 +122,7 @@ pnpm add github:<你的账号>/dsh-docx2md
 再把包名加进 `bundles`。装好之后改 `~/.dsh/packages/dsh-docx2md` 里的文件即可——
 pnpm 建的是**硬链接**，改动会立即反映到 `node_modules`（若用编辑器原子写入导致
 硬链接断开，重跑一次 `pnpm install` 即可）。`file:` / `github:` 这类依赖只用于开发，
-正式环境请用 `dsh-docx2md@0.6.7`。
+正式环境请用 `dsh-docx2md@0.6.8`。
 
 ---
 
@@ -798,6 +798,15 @@ node test/encoding.mjs 真实文档.docx    # 再验一份中文文档
 
 ## 已知限制
 
+- **未经大量真实测试文档验证（覆盖范围的诚实说明）**。本插件的验证主要是
+  两类：自动化层用合成 / 最小 docx 覆盖解析、公式配对、OMML 转写、打包与
+  跨平台门禁（`test/*.py` 与 `test/*.mjs`），再叠加少量真实文档（如一份 145
+  公式的论文）做人肉对照。**没有在大规模、多来源的真实文档语料上批量回归**，
+  因此不能保证对所有版式、Word/WPS 版本、冷门结构都正确。已知易出问题的边界
+  在下面逐条列出（EMF 文字层、图片公式、无预览图的 OLE、未知 OMML 结构等）。
+  使用时的正确姿势：**把「公式与文字内容 100% 正确」当作第一目标，交付前对
+  关键公式与正文做人工抽查**，不要因为校验器 PASS 就假定内容无误——`validate.py`
+  的 PASS 只说明满足那套格式铁律，不等于语义层面的逐字正确。
 - **EMF 内嵌 PDF 文字层未实现**。「三种手段」一节里提到这条路径（★★★★，
   变体 B 的解法），但它在原始实验里是手工做的一步，没有固化进本插件；`pypdf`
   目前只是预留依赖，`py/` 下零引用。因此 15/145 的变体 B 公式只能靠渲染图读，

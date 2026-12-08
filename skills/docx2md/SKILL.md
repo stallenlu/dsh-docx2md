@@ -69,7 +69,14 @@ docx2md_build     →  合成为 Markdown 并校验（OMML 自动预填）
 
 ### 第 0 步：转换前先问清楚
 
-- **旧 .doc 必须先存成 .docx**（用 Word 或 WPS 打开另存）。本工具链只吃 .docx。
+- **旧 .doc（Word 97–2003 的 OLE 文档）必须先转成 .docx**，本工具链只吃 .docx，
+  直接喂 .doc 会得到「格式不对」的报错（退出码 3），不会硬转。
+  - 要**保真**（公式 / 表格 / 插图）：用 Office 套件另存为 .docx —— Word / WPS 图形界面，或
+    免费的 LibreOffice 命令行 `soffice --headless --convert-to docx --outdir <目录> <文件.doc>`。
+    LibreOffice 也是 Office 套件，这是保真转换的必要条件。
+  - 用户**明确不走 Office**：只能用 antiword / catdoc / word-extractor 之类抽纯文本，
+    公式 / 表格 / 图片会全部丢失，产出直接写成 .md 即可，不要再过本工具。
+    向用户说明「没有不经 Office 且无损的 .doc 转换」后再按其选择执行。
 - 如果文档里有**插图**，问用户要图片文件，或先单独抽出来。不要把公式里的希腊字母
   当数据，也不要把插图漏掉。
 

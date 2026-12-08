@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.7
+
+### 文档：把 .doc 的边界与「不经 Office」的取舍讲清楚
+
+纯文档/文案补丁：无功能改动、无 Python 逻辑改动。上一版把「只吃 .docx」
+一句话带过，容易让人误以为绕开 Office 也能无损转换；本版把边界写实。
+
+- `README.md`「已知限制」补充旧 `.doc` 预处理：
+  保真路线必须经 Office 套件（Word / WPS 图形界面，或
+  `soffice --headless --convert-to docx` 这一 LibreOffice 命令行）；
+  不经 Office 只能用 antiword / catdoc / word-extractor 抽纯文本，
+  公式 / 表格 / 图片会丢，这类文本可直接写成 `.md`，无需再过本工具。
+- `skills/docx2md/SKILL.md`「第 0 步」同步上述两条路线，并要求 Agent
+  在用户明确不走 Office 时先说明「没有不经 Office 且无损的 .doc 转换」。
+- `lib/index.js` 的 `.doc` 报错文案从「请先用 Word/WPS 另存」扩成三条
+  可执行指引（Office 另存 / LibreOffice 命令行 / 纯文本抽取），
+  工具层冒烟已验证新文案含全部要点。
+- 版本 0.6.7；README 安装示例同步到 0.6.7。
+
 ## 0.6.6
 
 ### 发布链路：首次由 GitHub Actions 产出 npm provenance 签名

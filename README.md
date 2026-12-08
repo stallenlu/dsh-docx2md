@@ -52,21 +52,21 @@ DSH 的 profile 用 **pnpm** 管理，`node_modules` 是 pnpm 管的（`nodeLink
 **不要手工往 `node_modules` 里拷目录**——下次 `pnpm install` 会把没有写进
 lockfile 的目录删掉。
 
-本包已发布到 npm（[`dsh-docx2md@0.6.6`](https://www.npmjs.com/package/dsh-docx2md)），
+本包已发布到 npm（[`dsh-docx2md@0.6.7`](https://www.npmjs.com/package/dsh-docx2md)），
 **日常使用直接装正式版本**，不依赖本地源码：
 
 ```bash
 cd ~/.dsh/profiles/desktop
-pnpm add dsh-docx2md@0.6.6          # 正式 npm 包（推荐，会写进 pnpm-lock.yaml）
+pnpm add dsh-docx2md@0.6.7          # 正式 npm 包（推荐，会写进 pnpm-lock.yaml）
 
 # 或 DSH 安装器一条命令（等价于上面的 pnpm add）
-dsh plugin --profile desktop add dsh-docx2md@0.6.6
+dsh plugin --profile desktop add dsh-docx2md@0.6.7
 
 # 或装版本固定的 GitHub Release tarball（与 npm 包字节一致，不需要 npm）
-dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releases/download/v0.6.6/dsh-docx2md-0.6.6.tgz
+dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releases/download/v0.6.7/dsh-docx2md-0.6.7.tgz
 ```
 
-升级时把 `@0.6.6` 换成新版本号即可。
+升级时把 `@0.6.7` 换成新版本号即可。
 
 ### 声明的两处
 
@@ -74,7 +74,7 @@ dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releas
 
 ```jsonc
 {
-  "dependencies": { "dsh-docx2md": "0.6.6" },
+  "dependencies": { "dsh-docx2md": "0.6.7" },
   "dsh": { "profile": { "bundles": [ /* ... */, "dsh-docx2md" ] } }
 }
 ```
@@ -84,7 +84,7 @@ dsh plugin --profile desktop add https://github.com/stallenlu/dsh-docx2md/releas
 **不要再往 profile 的 `cordis.patch.yml` 里手写 `insert`** —— 那会导致同一插件被
 注册两次。
 
-`dependencies` 里写的是 **npm 版本号**（`pnpm add dsh-docx2md@0.6.6` 会自动写入这一行和 `pnpm-lock.yaml`）；不要再写成 `file:` 路径或 `github:` 地址。
+`dependencies` 里写的是 **npm 版本号**（`pnpm add dsh-docx2md@0.6.7` 会自动写入这一行和 `pnpm-lock.yaml`）；不要再写成 `file:` 路径或 `github:` 地址。
 
 ### 让配置改完立即生效
 
@@ -122,7 +122,7 @@ pnpm add github:<你的账号>/dsh-docx2md
 再把包名加进 `bundles`。装好之后改 `~/.dsh/packages/dsh-docx2md` 里的文件即可——
 pnpm 建的是**硬链接**，改动会立即反映到 `node_modules`（若用编辑器原子写入导致
 硬链接断开，重跑一次 `pnpm install` 即可）。`file:` / `github:` 这类依赖只用于开发，
-正式环境请用 `dsh-docx2md@0.6.6`。
+正式环境请用 `dsh-docx2md@0.6.7`。
 
 ---
 
@@ -801,11 +801,28 @@ node test/encoding.mjs 真实文档.docx    # 再验一份中文文档
   读不清时 `extract` 的 `summary.formulas_without_media` 会报出数量，不会假装成功。
   详见 [docs/methodology.md](https://github.com/stallenlu/dsh-docx2md/blob/main/docs/methodology.md) 开头的说明。
 
-- **只吃 `.docx`**。旧 `.doc` 请先用 Word / WPS 另存。非 zip、空 zip、缺
-  `word/document.xml`、加密文档都会给出可读错误并以退出码 3 结束。
-  **Python 脚本失败时不会留下空目录**（文档校验在建目录之前）；但工具层
+- **只吃 `.docx`**（zip + OOXML）。旧 `.doc`（Word 97–2003 的 OLE 复合文档）
+  不会被解析，`inspect` / `extract` 会明确拒绝并以退出码 3 结束，不会把二进制
+  当正文硬转。非 zip、空 zip、缺 `word/document.xml`、加密文档同样是可读错误 +
+  退出码 3。**Python 脚本失败时不会留下空目录**（文档校验在建目录之前）；但工具层
   `docx2md_extract` 会先按 `outDir` 建目录再调用脚本，所以经工具调用时可能
   留下一个空目录——里面不会有任何产物。
+
+  **旧 `.doc` 的预处理（含「不经 Office 套件」的取舍）**：`.doc` 和 `.docx` 是
+  两套完全不同的格式；本工具不解析 `.doc`。预转换有两条路，
+  取舍要讲清楚：
+
+  - **要保真（公式 / 表格 / 插图）**：必须先用真正的 Office 套件把 `.doc` 另存为
+    `.docx`。Word / WPS 图形界面，或免费的 LibreOffice 命令行：
+    `soffice --headless --convert-to docx --outdir <目录> <文件.doc>`。
+    LibreOffice 本身也是 Office 套件（只是免费开源），这是保真转换的必要条件。
+  - **不经 Office 套件**：只能用纯解析库抽正文，例如 `antiword`、`catdoc` /
+    `wvText`（Linux / Unix）、`word-extractor`（Node.js 跨平台）。它们只输出
+    纯文本，**公式 / 表格结构 / 图片全部丢失**，产出也不是 `.docx`，所以只适合
+    「只要文字」的场景——直接把文本写成 `.md` 即可，无需再过本工具。
+    **不存在「不经 Office 且无损」的 `.doc → .docx` 转换**：`.doc` 的公式是旧
+    Equation Editor / MathType 的 OLE 对象（微软 2018-01 起已移除该组件），
+    没有 OOXML 的 OMML 结构可解析。
 - **同一 outDir 会被清理**。换文档复用目录时，旧的 `paras.json`/`media/`/`png/`
   以及**人工确认过的 `headings.json`** 都会被删除——段落号对另一份文档没有意义，
   留着会让新文档的标题挂到错误的段落上。

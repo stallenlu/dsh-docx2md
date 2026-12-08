@@ -26,6 +26,11 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       DOCX2MD_TEST_PYTHON: python
+      # Windows runner 的 Python stdout 默认 cp1252，测试脚本里的中文标题会
+      # 抛 UnicodeEncodeError；插件自身经 lib/index.js pyEnv 已钉 UTF-8，
+      # 这里给 CI 裸跑的 python 脚本补上同样设置。
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -28,7 +28,10 @@
   `normcase(abspath)` 去重保序。
 - `.github/workflows/ci.yml` 改 Ubuntu / Windows / macOS 三平台矩阵（`shell: bash`
   保证各平台脚本一致）；新增 `test/browser_probe.py` 用模拟 Program Files 路径
-  回归浏览器探测，任何平台都能确定性复现该缺陷。
+  回归浏览器探测，任何平台都能确定性复现该缺陷。Windows job 补
+  `PYTHONUTF8=1` / `PYTHONIOENCODING=utf-8`，避免裸跑测试脚本打印中文标题时
+  默认 cp1252 抛 `UnicodeEncodeError`（插件自身路径已由 `lib/index.js` 的
+  `pyEnv()` 钉死 UTF-8，这里只是给 CI 补齐同样环境）。
 
 ## 0.6.6
 

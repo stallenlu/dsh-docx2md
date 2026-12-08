@@ -5,16 +5,27 @@ on:
   pull_request:
   workflow_dispatch:
 
-# 只跑环境无关、本机实测全绿的一组。全套 test/run-all.sh 里：
-#   7j 画布渲染需要无头 Edge / LibreOffice（GitHub-hosted runner 没有）
+# 三平台矩阵只跑环境无关的一组。全套 test/run-all.sh 里：
+#   7j 画布渲染需要无头 Edge / LibreOffice（GitHub-hosted runner 不保证可用）
 #   11/15/16 依赖本机 DSH profile（干净 CI 无意义）
-# 故不直接跑 run-all.sh，避免 CI 因缺渲染引擎而常红。
+# 故不直接跑 run-all.sh；浏览器探测改为 test/browser_probe.py 的确定性回归。
 jobs:
   gates:
-    runs-on: ubuntu-latest
+    # 三平台矩阵：Windows 上 test/paths.mjs 走真实路径语义，浏览器探测由
+    # test/browser_probe.py 用模拟安装路径确定性回归；macOS 覆盖 POSIX 与
+    # Chrome.app 安装位置。ubuntu 仍是主基线。
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    # Windows runner 默认 shell 是 pwsh，显式指定 bash 才能复用下面的循环脚本。
+    defaults:
+      run:
+        shell: bash
     env:
-      # 跑过 Python 测试后不留 py/__pycache__，prepack 保持干净。
       PYTHONDONTWRITEBYTECODE: '1'
+      DOCX2MD_TEST_PYTHON: python
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +52,7 @@ jobs:
         run: |
           for t in validate_selftest pairing_selftest omml_selftest omml_e2e \
                    image_formula_e2e pict_ole_e2e docstruct_e2e generic_struct_e2e \
-                   parafmt_e2e detector_portability display_selftest; do
+                   parafmt_e2e detector_portability display_selftest browser_probe; do
             echo "== $t =="; python "test/$t.py"
           done
       - name: 工具层端到端（合成 docx，无需真实文件）

@@ -623,13 +623,16 @@ node test/pack.mjs                    # 打包内容
 
 | 工作流 | 触发 | 做什么 |
 |---|---|---|
-| `.github/workflows/ci.yml` | push 到 main / PR / 手动 | 语法门禁、工具与技能契约、全部不依赖渲染引擎的 Python e2e、工具层端到端、`test/pack.mjs` 打包门禁 |
+| `.github/workflows/ci.yml` | push 到 main / PR / 手动 | Ubuntu / Windows / macOS 三平台矩阵：语法门禁、工具与技能契约、不依赖渲染引擎的 Python e2e（含 `test/browser_probe.py` 无头浏览器探测回归）、工具层端到端、`test/pack.mjs` 打包门禁 |
 | `.github/workflows/publish.yml` | GitHub Release 发布 / 手动 | 跑 `test/pack.mjs` 后 `npm publish --provenance --access public` |
 
 CI 刻意不跑 `test/run-all.sh` 的全套：`7j` 画布渲染需要无头 Edge 或
-LibreOffice（GitHub-hosted runner 没有），`11`/`15`/`16` 又依赖本机 DSH
-profile；这些在干净 CI 里要么失败要么无意义。CI 只跑环境无关、本机实测全绿的
-那一组，画布渲染留给本地有人值守时验证。
+LibreOffice（GitHub-hosted runner 不保证可用），`11`/`15`/`16` 又依赖本机 DSH
+profile；这些在干净 CI 里要么失败要么无意义。CI 用 Ubuntu / Windows / macOS
+三平台矩阵跑环境无关、各平台实测全绿的那一组：`test/paths.mjs` 在 Windows 上
+走真实路径语义、在 POSIX 上验证反向映射，`test/browser_probe.py` 用模拟安装
+路径回归「原生 Windows 也能探测到 msedge/chrome」（旧版只查 PATH 与 WSL / macOS
+硬编码路径，原生 Windows 恒失败）；真正的画布渲染留给本地有人值守时验证。
 
 `package.json` 的 `prepack` 指向 `node test/prepack.mjs`：每次 `npm pack` /
 `npm publish` 自动做一遍静态门禁（元数据齐备、入口与资源文件齐全、

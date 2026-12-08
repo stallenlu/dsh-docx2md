@@ -453,22 +453,54 @@ def canvas_svg(group, rel_map, workdir):
 
 
 def _browsers():
-    """可用的无头浏览器（按优先级）。"""
+    """可用的无头浏览器（按优先级）。
+
+    原生 Windows 上 msedge / chrome 通常不在 PATH（where msedge 无命中），
+    只靠 shutil.which 会永远找不到浏览器；必须从 Program Files 等环境变量
+    派生的安装位置显式探测。WSL 用 /mnt/<drive> 挂载路径，macOS 用 .app 包内
+    可执行文件，Linux 用 PATH + 标准位置。顺序：PATH 命中 > 原生 Windows >
+    WSL 挂载 > macOS / Linux，最后按 normcase(abspath) 去重保序。
+    """
     cands = []
     for name in ("msedge", "microsoft-edge", "google-chrome", "chromium",
                  "chromium-browser", "chrome"):
-        p = shutil.which(name)
-        if p:
-            cands.append(p)
-    for p in (
+        found = shutil.which(name)
+        if found:
+            cands.append(found)
+    # 原生 Windows：从环境变量派生，避免硬编码 C 盘与语言版本差异。
+    roots = []
+    for key in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
+        root = os.environ.get(key)
+        if root and root not in roots:
+            roots.append(root)
+    for root in roots:
+        for rel in (
+            ("Microsoft", "Edge", "Application", "msedge.exe"),
+            ("Google", "Chrome", "Application", "chrome.exe"),
+        ):
+            candidate = os.path.join(root, *rel)
+            if os.path.isfile(candidate):
+                cands.append(candidate)
+    # WSL 挂载的 Windows 盘 / macOS .app / Linux 标准位置。
+    for candidate in (
         "/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
         "/mnt/c/Program Files/Microsoft/Edge/Application/msedge.exe",
         "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe",
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
     ):
-        if os.path.isfile(p):
-            cands.append(p)
-    return cands
+        if os.path.isfile(candidate):
+            cands.append(candidate)
+    seen = set()
+    unique = []
+    for candidate in cands:
+        key = os.path.normcase(os.path.abspath(candidate))
+        if key not in seen:
+            seen.add(key)
+            unique.append(candidate)
+    return unique
 
 
 def _to_windows_path(path):

@@ -19,6 +19,17 @@
   工具层冒烟已验证新文案含全部要点。
 - 版本 0.6.7；README 安装示例同步到 0.6.7。
 
+### 跨平台健壮性（核查整改）
+
+- `py/canvas.py` 的 `_browsers()` 补原生 Windows 安装路径：从
+  `ProgramFiles(x86)` / `ProgramFiles` / `LOCALAPPDATA` 派生 Edge / Chrome 位置；
+  旧版只查 PATH 与 WSL / macOS 硬编码路径，原生 Windows 上 `where msedge` 无命中
+  → 画布渲染恒「找不到无头浏览器」。同时补 Linux 标准位置、按
+  `normcase(abspath)` 去重保序。
+- `.github/workflows/ci.yml` 改 Ubuntu / Windows / macOS 三平台矩阵（`shell: bash`
+  保证各平台脚本一致）；新增 `test/browser_probe.py` 用模拟 Program Files 路径
+  回归浏览器探测，任何平台都能确定性复现该缺陷。
+
 ## 0.6.6
 
 ### 发布链路：首次由 GitHub Actions 产出 npm provenance 签名
